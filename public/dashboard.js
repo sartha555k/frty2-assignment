@@ -1,18 +1,33 @@
 import { calendarDays, dailyUsage, largestWeeklyIncrease, summarize } from './metrics.js';
+import { createTrendChart } from './chart.js';
 
 const element = (id) => document.getElementById(id);
-const formatNumber = new Intl.NumberFormat('en-US');
-const formatUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const number = new Intl.NumberFormat('en-US');
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const compactNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const formatDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const formatPeriod = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
-const percent = (value) => value === null ? '—' : `${value.toFixed(2)}%`;
 const asDate = (date) => new Date(date);
+const percent = (value) => value === null ? '—' : `${value.toFixed(2)}%`;
+const cost = (value) => value === null ? '—' : usd.format(value);
 const select = element('service');
+const chartCanvas = element('chart');
+const chart = createTrendChart(chartCanvas, element('chart-reading'));
+const chartMetrics = {
+  errorRate: { key: 'errorRate', label: 'Daily error rate', minimum: 0.025, value: percent, axis: (n) => `${Number(n.toPrecision(4))}%` },
+  requests: { key: 'requests', label: 'Daily requests', minimum: 1, value: (n) => number.format(n), axis: (n) => compactNumber.format(n) },
+  spend: { key: 'spend', label: 'Daily recorded spend', minimum: 0.01, value: cost, axis: (n) => `$${compactNumber.format(n)}` },
+};
 let usage;
 let days;
 let alert;
+let daily;
+let breakdown;
+let activeMetric = 'errorRate';
+let sortBy = 'errorRate';
+let sortDirection = 'descending';
 
 function text(id, value) {
   element(id).textContent = value;
@@ -28,55 +43,38 @@ function rowWithCells(values) {
 }
 
 function renderBreakdown() {
-  const ranked = usage.services.map((service) => ({
-    service,
-    errorRate: summarize(usage.records.filter((row) => row.service === service)).errorRate,
-  })).sort((a, b) => (b.errorRate ?? -1) - (a.errorRate ?? -1));
+  const direction = sortDirection === 'ascending' ? 1 : -1;
+  const ranked = [...breakdown].sort((a, b) => {
+    const first = a[sortBy];
+    const second = b[sortBy];
+    if (first === null) return second === null ? 0 : 1;
+    if (second === null) return -1;
+    return direction * (first - second);
+  });
 
-  element('service-rows').replaceChildren(...ranked.map(({ service, errorRate }) => {
-    const row = rowWithCells(['', percent(errorRate)]);
+  for (const button of element('table-sort').querySelectorAll('button')) {
+    const heading = button.closest('th');
+    if (button.dataset.sort === sortBy) heading.setAttribute('aria-sort', sortDirection);
+    else heading.removeAttribute('aria-sort');
+  }
+
+  element('service-rows').replaceChildren(...ranked.map((item) => {
+    const row = rowWithCells(['', number.format(item.requests), percent(item.errorRate), number.format(item.errors), cost(item.spend)]);
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.service = service;
-    button.textContent = service;
-    button.setAttribute('aria-pressed', 'false');
+    button.dataset.service = item.service;
+    button.textContent = item.service;
+    if (item.service === alert?.service) button.classList.add('flagged');
     row.cells[0].append(button);
     return row;
   }));
+  highlightSelection();
 }
 
-function renderTrend(records) {
-  const daily = dailyUsage(records, days);
-  const peak = Math.max(0, ...daily.map((day) => day.errorRate ?? 0));
-  const tick = Math.max(0.25, Math.ceil(peak) / 4);
-  const lastWeek = daily.length - 7;
-  element('axis').replaceChildren(...[4, 3, 2, 1, 0].map((index) => {
-    const label = document.createElement('span');
-    label.textContent = `${Number((index * tick).toFixed(2))}%`;
-    return label;
-  }));
-  element('bars').replaceChildren(...daily.map((day, index) => {
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    if (index >= lastWeek) bar.classList.add('recent');
-    if (day.errorRate === null) bar.classList.add('missing');
-    bar.style.setProperty('--height', `${(day.errorRate ?? 0) / (tick * 4) * 100}%`);
-    const value = day.observed ? percent(day.errorRate) : 'No data';
-    bar.title = `${formatDay.format(asDate(day.date))} · ${value}`;
-    return bar;
-  }));
-  const markers = daily.filter((_, index) => index === 0 || index === daily.length - 1 ||
-    (index % 7 === 0 && index < daily.length - 4));
-  element('chart-dates').replaceChildren(...markers.map(({ date }) => {
-    const label = document.createElement('span');
-    label.textContent = formatDay.format(asDate(date));
-    return label;
-  }));
-  element('daily-rows').replaceChildren(...daily.map((day) => rowWithCells([
-    formatDay.format(asDate(day.date)),
-    day.observed ? formatNumber.format(day.requests) : 'No data',
-    percent(day.errorRate),
-  ])));
+function highlightSelection() {
+  for (const button of element('service-rows').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.service === select.value));
+  }
 }
 
 function renderSelection() {
@@ -89,34 +87,37 @@ function renderSelection() {
     ? `${coverage} of ${days.length} days with data`
     : `${coverage} of ${days.length * usage.services.length} service-days reported`;
   const costNote = result.missingCosts
-    ? `${formatNumber.format(result.missingCosts)} cost ${result.missingCosts === 1 ? 'entry' : 'entries'} excluded`
+    ? `${result.missingCosts} cost ${result.missingCosts === 1 ? 'entry' : 'entries'} excluded`
     : 'All recorded costs included';
 
-  text('requests', formatNumber.format(result.requests));
+  text('requests', number.format(result.requests));
   text('request-note', requestNote);
   text('error-rate', percent(result.errorRate));
-  text('error-note', `${formatNumber.format(result.errors)} failed requests`);
-  text('spend', result.spend === null ? '—' : formatUsd.format(result.spend));
+  text('error-note', `${number.format(result.errors)} failed requests`);
+  text('spend', cost(result.spend));
   text('spend-note', costNote);
   text('trend-scope', scope);
   text('filter-status', `Showing ${scope}. ${requestNote}.`);
-
-  for (const button of element('service-rows').querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.service === service));
-  }
+  highlightSelection();
   if (alert) {
-    text('investigate', service === alert.service ? 'Show all services' : `View ${alert.service}`);
+    text('investigate', service === alert.service ? 'Show all services' : `Investigate ${alert.service}`);
   }
-  renderTrend(records);
+
+  daily = dailyUsage(records, days);
+  element('daily-rows').replaceChildren(...daily.map((day) => rowWithCells([
+    formatDay.format(asDate(day.date)),
+    day.observed ? number.format(day.requests) : 'No data',
+    percent(day.errorRate),
+    cost(day.spend),
+  ])));
+  chart.show(daily, chartMetrics[activeMetric]);
 }
 
 function renderQuality() {
   const { quality } = usage;
   const notes = [];
-  if (quality.missingServiceDays.length) {
-    for (const { service, date } of quality.missingServiceDays) {
-      notes.push(`No ${service} record for ${formatDay.format(asDate(date))}. Totals use the available rows.`);
-    }
+  for (const { service, date } of quality.missingServiceDays) {
+    notes.push(`No ${service} record for ${formatDay.format(asDate(date))}. Totals use the available rows.`);
   }
   if (quality.duplicatesRemoved) notes.push(`Exact duplicates removed: ${quality.duplicatesRemoved}.`);
   if (quality.conflictingRowsExcluded) notes.push(`Conflicting service records excluded: ${quality.conflictingRowsExcluded}.`);
@@ -131,23 +132,39 @@ function renderQuality() {
   }));
 }
 
+function renderAlert() {
+  element('attention').hidden = !alert;
+  if (!alert) return;
+
+  text('attention-title', alert.service);
+  text('attention-change', `+${alert.change.toFixed(2)}`);
+  text('prior-window', formatDay.formatRange(asDate(days.at(-14)), asDate(days.at(-8))));
+  text('recent-window', formatDay.formatRange(asDate(days.at(-7)), asDate(days.at(-1))));
+  text('prior-rate', `${alert.before.toFixed(3)}%`);
+  text('recent-rate', `${alert.after.toFixed(3)}%`);
+  const max = Math.ceil(alert.after);
+  element('prior-bar').style.width = `${100 * alert.before / max}%`;
+  element('recent-bar').style.width = `${100 * alert.after / max}%`;
+}
+
 function initialize() {
   days = calendarDays(usage.dateRange);
   alert = largestWeeklyIncrease(usage.records, usage.services, days);
   const { start, end } = usage.dateRange;
-  text('date-range-text', formatPeriod.formatRange(asDate(start), asDate(end)));
-  element('date-range').hidden = false;
+  const dateRange = formatPeriod.formatRange(asDate(start), asDate(end));
+  text('snapshot-label', `${dateRange} · ${usage.services.length} services`);
+  text('service-count', 'Full-period totals across all services');
   select.replaceChildren(new Option('All services', ''), ...usage.services.map((service) => new Option(service, service)));
-  if (alert) {
-    text('attention-title', `${alert.service} error rate rose ${alert.change.toFixed(2)} percentage points`);
-    text('attention-detail', `${alert.after.toFixed(3)}% over the latest 7 days, up from ${alert.before.toFixed(3)}% the week before.`);
-  }
-  element('attention').hidden = !alert;
+  breakdown = usage.services.map((service) => ({
+    service, ...summarize(usage.records.filter((row) => row.service === service)),
+  }));
+
+  renderAlert();
   renderBreakdown();
   renderQuality();
-  renderSelection();
   element('filter').hidden = false;
   element('dashboard').hidden = false;
+  renderSelection();
 }
 
 async function load() {
@@ -174,8 +191,33 @@ function setService(service) {
 select.addEventListener('change', renderSelection);
 element('service-rows').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-service]');
-  if (button) setService(button.dataset.service);
+  if (!button) return;
+  setService(button.dataset.service);
+  chartCanvas.focus();
 });
-element('investigate').addEventListener('click', () => setService(alert.service));
+element('investigate').addEventListener('click', () => {
+  setService(alert.service);
+  chartCanvas.focus();
+});
+element('metric-switch').addEventListener('click', (event) => {
+  const control = event.target.closest('button[data-metric]');
+  if (!control) return;
+  activeMetric = control.dataset.metric;
+  for (const button of element('metric-switch').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button === control));
+  }
+  chart.show(daily, chartMetrics[activeMetric]);
+});
+element('table-sort').addEventListener('click', (event) => {
+  const control = event.target.closest('button[data-sort]');
+  if (!control) return;
+  const nextSort = control.dataset.sort;
+  sortDirection = sortBy === nextSort && sortDirection === 'descending' ? 'ascending' : 'descending';
+  sortBy = nextSort;
+  renderBreakdown();
+});
+document.querySelector('.notes-link').addEventListener('click', () => {
+  element('quality').open = true;
+});
 element('retry').addEventListener('click', load);
 load();

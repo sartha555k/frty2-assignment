@@ -10,13 +10,26 @@
   <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
-  <main class="shell">
+  <a class="skip-link" href="#overview">Skip to overview</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Operations</a>
+      <nav aria-label="Dashboard">
+        <a href="#overview">Overview</a>
+        <a href="#services">Services</a>
+      </nav>
+      <a href="#quality" class="notes-link">Data notes</a>
+    </div>
+  </header>
+
+  <main class="shell" id="overview">
     <header class="page-heading">
       <div>
         <h1>Service overview</h1>
-        <p class="date-range" id="date-range" hidden>Data period <span id="date-range-text"></span></p>
+        <p id="snapshot-label"></p>
       </div>
-      <label class="filter" id="filter" hidden>Service
+      <label class="filter" id="filter" hidden>
+        <span class="sr-only">Service</span>
         <select id="service"><option value="">All services</option></select>
       </label>
     </header>
@@ -25,78 +38,104 @@
     <noscript><p class="feedback">Enable JavaScript to view service usage.</p></noscript>
     <div class="feedback" id="load-error" hidden>
       <p role="alert">Service usage couldn’t load.</p>
-      <button id="retry" class="text-button" type="button">Try again</button>
+      <button id="retry" class="button" type="button">Try again</button>
     </div>
 
     <div id="dashboard" hidden>
-      <section class="attention" id="attention" aria-labelledby="attention-title" hidden>
-        <div class="attention-copy">
-          <h2 id="attention-title"></h2>
-          <p id="attention-detail"></p>
-        </div>
-        <button class="text-button" id="investigate" type="button"></button>
-      </section>
-
       <p class="sr-only" id="filter-status" role="status"></p>
-
       <dl class="metrics">
         <div class="metric">
           <dt>Total requests</dt>
-          <dd id="requests">—</dd>
+          <dd id="requests"></dd>
           <dd class="metric-note" id="request-note"></dd>
         </div>
-        <div class="metric">
+        <div class="metric metric-error">
           <dt>Error rate</dt>
-          <dd id="error-rate">—</dd>
+          <dd id="error-rate"></dd>
           <dd class="metric-note" id="error-note"></dd>
         </div>
         <div class="metric">
           <dt>Recorded spend</dt>
-          <dd id="spend">—</dd>
+          <dd id="spend"></dd>
           <dd class="metric-note" id="spend-note"></dd>
         </div>
       </dl>
 
-      <div class="analysis">
-        <section class="chart-panel" aria-labelledby="trend-title">
-          <div class="section-heading">
+      <div class="analysis" id="analysis">
+        <section class="trends" aria-labelledby="trend-title">
+          <div class="trend-heading">
             <div>
-              <h2 id="trend-title">Daily error rate</h2>
+              <h2 id="trend-title">Daily trends</h2>
               <p id="trend-scope"></p>
             </div>
-            <span class="legend"><i aria-hidden="true"></i> Latest 7 days</span>
-          </div>
-          <div id="chart" class="chart" aria-hidden="true">
-            <div id="axis" class="axis"></div>
-            <div class="plot">
-              <div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div>
-              <div id="bars" class="bars"></div>
+            <div class="metric-switch" id="metric-switch" role="group" aria-label="Chart metric">
+              <button type="button" data-metric="errorRate" aria-pressed="true">Error rate</button>
+              <button type="button" data-metric="requests" aria-pressed="false">Requests</button>
+              <button type="button" data-metric="spend" aria-pressed="false">Spend</button>
             </div>
-            <div id="chart-dates" class="chart-dates"></div>
+          </div>
+          <p class="sr-only" id="chart-help">Use the left and right arrow keys to inspect days, or open Daily values for the full table.</p>
+          <canvas id="chart" tabindex="0" aria-label="Daily error rate" aria-describedby="chart-help"></canvas>
+          <div class="chart-footer">
+            <span class="legend"><i aria-hidden="true"></i> Latest 7 days</span>
+            <output id="chart-reading" aria-live="polite"></output>
           </div>
           <details class="daily">
             <summary>Daily values</summary>
-            <table>
-              <caption class="sr-only">Daily usage for the selected service scope</caption>
-              <thead><tr><th scope="col">Date</th><th scope="col">Requests</th><th scope="col">Error rate</th></tr></thead>
-              <tbody id="daily-rows"></tbody>
-            </table>
+            <div class="table-wrap">
+              <table>
+                <caption class="sr-only">Daily usage for the selected services</caption>
+                <thead><tr><th scope="col">Date</th><th scope="col">Requests</th><th scope="col">Error rate</th><th scope="col">Spend</th></tr></thead>
+                <tbody id="daily-rows"></tbody>
+              </table>
+            </div>
           </details>
         </section>
 
-        <section class="ranking" aria-labelledby="ranking-title">
-          <div class="section-heading">
-            <div>
-              <h2 id="ranking-title">Service breakdown</h2>
-              <p>All services · Full period</p>
-            </div>
+        <section class="attention" id="attention" aria-labelledby="attention-title" hidden>
+          <div>
+            <p class="watch-label"><span aria-hidden="true"></span> Largest error-rate increase</p>
+            <h2 id="attention-title"></h2>
+            <p class="change"><strong id="attention-change"></strong> <span>percentage points</span></p>
           </div>
-          <table>
-            <thead><tr><th scope="col">Service</th><th scope="col">Error rate</th></tr></thead>
-            <tbody id="service-rows"></tbody>
-          </table>
+          <dl class="comparison">
+            <div class="comparison-item">
+              <dt id="prior-window"></dt>
+              <dd id="prior-rate"></dd>
+              <dd class="comparison-track" aria-hidden="true"><i id="prior-bar"></i></dd>
+            </div>
+            <div class="comparison-item">
+              <dt id="recent-window"></dt>
+              <dd id="recent-rate"></dd>
+              <dd class="comparison-track recent" aria-hidden="true"><i id="recent-bar"></i></dd>
+            </div>
+          </dl>
+          <button class="button investigate" id="investigate" type="button"></button>
         </section>
       </div>
+
+      <section class="services" id="services" aria-labelledby="services-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="services-title">Service comparison</h2>
+            <p id="service-count"></p>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Service comparison table">
+          <table class="service-table">
+            <thead>
+              <tr id="table-sort">
+                <th scope="col">Service</th>
+                <th scope="col"><button type="button" data-sort="requests">Requests</button></th>
+                <th scope="col" aria-sort="descending"><button type="button" data-sort="errorRate">Error rate</button></th>
+                <th scope="col"><button type="button" data-sort="errors">Failed requests</button></th>
+                <th scope="col"><button type="button" data-sort="spend">Spend</button></th>
+              </tr>
+            </thead>
+            <tbody id="service-rows"></tbody>
+          </table>
+        </div>
+      </section>
 
       <details class="quality" id="quality">
         <summary id="quality-summary">Data notes</summary>
