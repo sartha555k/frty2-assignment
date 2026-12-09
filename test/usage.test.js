@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import { GET } from '../api/usage.js';
 import { createUsageServer } from '../src/server.js';
 import { cleanUsage } from '../src/usage.js';
 import { calendarDays, dailyUsage, largestWeeklyIncrease, summarize } from '../public/metrics.js';
@@ -74,4 +75,23 @@ test('weights rates by requests and flags the largest increase with complete wee
   const alert = largestWeeklyIncrease(records, services, days);
   assert.equal(alert.service, 'search');
   assert.equal(alert.change.toFixed(2), '1.85');
+});
+
+test('Vercel usage handler serves the same data and validates the service filter', async () => {
+  const url = 'https://example.com/api/usage';
+  const full = GET(new Request(url));
+  assert.equal(full.status, 200);
+  const usage = await full.json();
+  assert.deepEqual(usage, cleanUsage(rows));
+
+  const filtered = GET(new Request(`${url}?service=search`));
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(await filtered.json(), {
+    ...usage,
+    records: usage.records.filter((record) => record.service === 'search'),
+  });
+
+  const invalid = GET(new Request(`${url}?service=unknown`));
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: 'Unknown service.', services: usage.services });
 });

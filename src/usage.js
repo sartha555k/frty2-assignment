@@ -44,3 +44,18 @@ export function cleanUsage(rows) {
     a.service.localeCompare(b.service) || a.region.localeCompare(b.region));
   return { records, services, dateRange: { start: dates[0], end: dates.at(-1) }, quality };
 }
+
+export function usageForService(usage, service) {
+  if (service === null) return { status: 200, body: usage };
+  if (!usage.services.includes(service)) {
+    return {
+      status: 400,
+      body: { error: 'Unknown service.', services: usage.services },
+    };
+  }
+
+  return {
+    status: 200,
+    body: { ...usage, records: usage.records.filter((record) => record.service === service) },
+  };
+}

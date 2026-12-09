@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { cleanUsage } from './usage.js';
+import { cleanUsage, usageForService } from './usage.js';
 
 const source = new URL('../data/service-usage.json', import.meta.url);
 const assets = new Map([
@@ -36,14 +36,7 @@ export function createUsageServer() {
     if (url.pathname !== '/api/usage') return send(404, { error: 'Route not found.' });
     if (request.method !== 'GET') return send(405, { error: 'Use GET.' }, { Allow: 'GET' });
 
-    const service = url.searchParams.get('service');
-    if (service === null) return send(200, usage);
-    if (!usage.services.includes(service)) {
-      return send(400, { error: 'Unknown service.', services: usage.services });
-    }
-    return send(200, {
-      ...usage,
-      records: usage.records.filter((record) => record.service === service),
-    });
+    const { status, body } = usageForService(usage, url.searchParams.get('service'));
+    return send(status, body);
   });
 }
