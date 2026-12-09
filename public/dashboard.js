@@ -98,7 +98,7 @@ function renderSelection() {
   text('error-note', `${formatNumber.format(result.errors)} failed requests`);
   text('spend', result.spend === null ? '—' : formatUsd.format(result.spend));
   text('spend-note', costNote);
-  text('trend-scope', `${scope} · Errors as a share of requests`);
+  text('trend-scope', scope);
   text('filter-status', `Showing ${scope}. ${requestNote}.`);
 
   for (const button of element('service-rows').querySelectorAll('button')) {
@@ -146,6 +146,7 @@ function initialize() {
   renderBreakdown();
   renderQuality();
   renderSelection();
+  element('filter').hidden = false;
   element('dashboard').hidden = false;
 }
 

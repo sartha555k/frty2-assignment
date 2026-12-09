@@ -10,45 +10,33 @@
   <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell masthead-inner">
-      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="wordmark">Operations</span>
-      <span class="masthead-page">Service usage</span>
-    </div>
-  </header>
   <main class="shell">
-    <div class="page-heading">
+    <header class="page-heading">
       <div>
         <h1>Service overview</h1>
-        <p>Traffic, errors, and spend across your services.</p>
+        <p class="date-range" id="date-range" hidden>Data period <span id="date-range-text"></span></p>
       </div>
-      <div class="date-range" id="date-range" hidden><span class="calendar" aria-hidden="true"></span><span id="date-range-text"></span></div>
-    </div>
+      <label class="filter" id="filter" hidden>Service
+        <select id="service"><option value="">All services</option></select>
+      </label>
+    </header>
 
     <p id="loading" class="feedback" role="status">Loading service usage…</p>
     <noscript><p class="feedback">Enable JavaScript to view service usage.</p></noscript>
     <div class="feedback" id="load-error" hidden>
       <p role="alert">Service usage couldn’t load.</p>
-      <button id="retry" class="secondary" type="button">Try again</button>
+      <button id="retry" class="text-button" type="button">Try again</button>
     </div>
 
     <div id="dashboard" hidden>
       <section class="attention" id="attention" aria-labelledby="attention-title" hidden>
-        <span class="attention-icon" aria-hidden="true">!</span>
         <div class="attention-copy">
           <h2 id="attention-title"></h2>
           <p id="attention-detail"></p>
         </div>
-        <button class="secondary" id="investigate" type="button"></button>
+        <button class="text-button" id="investigate" type="button"></button>
       </section>
 
-      <div class="summary-heading">
-        <h2>Usage summary</h2>
-        <label class="filter">Service
-          <select id="service"><option value="">All services</option></select>
-        </label>
-      </div>
       <p class="sr-only" id="filter-status" role="status"></p>
 
       <dl class="metrics">
@@ -70,8 +58,8 @@
       </dl>
 
       <div class="analysis">
-        <section class="panel chart-panel" aria-labelledby="trend-title">
-          <div class="panel-heading">
+        <section class="chart-panel" aria-labelledby="trend-title">
+          <div class="section-heading">
             <div>
               <h2 id="trend-title">Daily error rate</h2>
               <p id="trend-scope"></p>
@@ -96,11 +84,11 @@
           </details>
         </section>
 
-        <section class="panel ranking" aria-labelledby="ranking-title">
-          <div class="panel-heading">
+        <section class="ranking" aria-labelledby="ranking-title">
+          <div class="section-heading">
             <div>
               <h2 id="ranking-title">Service breakdown</h2>
-              <p>Full-period error rate by service</p>
+              <p>All services · Full period</p>
             </div>
           </div>
           <table>

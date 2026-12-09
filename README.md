@@ -4,7 +4,7 @@
 
 With Node.js 22 or newer, run `npm start` and open [the dashboard](http://127.0.0.1:3000). There are no dependencies to install.
 
-The dashboard uses the bundled October 2026 snapshot. Use the service dropdown or click a service in the breakdown to narrow the usage summary and daily chart.
+The dashboard covers the full bundled snapshot, October 1–30, 2026. Use the service dropdown or click a service in the breakdown to narrow the usage summary and daily chart.
 
 - **Total requests** shows the traffic volume behind the rate.
 - **Error rate** divides total errors by total requests, so busy days count proportionally. Open **Daily values** for exact counts and rates.
