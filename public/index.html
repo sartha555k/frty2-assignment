@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Service overview · Operations</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="wordmark">Operations</span>
+      <span class="masthead-page">Service usage</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="page-heading">
+      <div>
+        <h1>Service overview</h1>
+        <p>Traffic, errors, and spend across your services.</p>
+      </div>
+      <div class="date-range" id="date-range" hidden><span class="calendar" aria-hidden="true"></span><span id="date-range-text"></span></div>
+    </div>
+
+    <p id="loading" class="feedback" role="status">Loading service usage…</p>
+    <noscript><p class="feedback">Enable JavaScript to view service usage.</p></noscript>
+    <div class="feedback" id="load-error" hidden>
+      <p role="alert">Service usage couldn’t load.</p>
+      <button id="retry" class="secondary" type="button">Try again</button>
+    </div>
+
+    <div id="dashboard" hidden>
+      <section class="attention" id="attention" aria-labelledby="attention-title" hidden>
+        <span class="attention-icon" aria-hidden="true">!</span>
+        <div class="attention-copy">
+          <h2 id="attention-title"></h2>
+          <p id="attention-detail"></p>
+        </div>
+        <button class="secondary" id="investigate" type="button"></button>
+      </section>
+
+      <div class="summary-heading">
+        <h2>Usage summary</h2>
+        <label class="filter">Service
+          <select id="service"><option value="">All services</option></select>
+        </label>
+      </div>
+      <p class="sr-only" id="filter-status" role="status"></p>
+
+      <dl class="metrics">
+        <div class="metric">
+          <dt>Total requests</dt>
+          <dd id="requests">—</dd>
+          <dd class="metric-note" id="request-note"></dd>
+        </div>
+        <div class="metric">
+          <dt>Error rate</dt>
+          <dd id="error-rate">—</dd>
+          <dd class="metric-note" id="error-note"></dd>
+        </div>
+        <div class="metric">
+          <dt>Recorded spend</dt>
+          <dd id="spend">—</dd>
+          <dd class="metric-note" id="spend-note"></dd>
+        </div>
+      </dl>
+
+      <div class="analysis">
+        <section class="panel chart-panel" aria-labelledby="trend-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="trend-title">Daily error rate</h2>
+              <p id="trend-scope"></p>
+            </div>
+            <span class="legend"><i aria-hidden="true"></i> Latest 7 days</span>
+          </div>
+          <div id="chart" class="chart" aria-hidden="true">
+            <div id="axis" class="axis"></div>
+            <div class="plot">
+              <div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div>
+              <div id="bars" class="bars"></div>
+            </div>
+            <div id="chart-dates" class="chart-dates"></div>
+          </div>
+          <details class="daily">
+            <summary>Daily values</summary>
+            <table>
+              <caption class="sr-only">Daily usage for the selected service scope</caption>
+              <thead><tr><th scope="col">Date</th><th scope="col">Requests</th><th scope="col">Error rate</th></tr></thead>
+              <tbody id="daily-rows"></tbody>
+            </table>
+          </details>
+        </section>
+
+        <section class="panel ranking" aria-labelledby="ranking-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="ranking-title">Service breakdown</h2>
+              <p>Full-period error rate by service</p>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th scope="col">Service</th><th scope="col">Error rate</th></tr></thead>
+            <tbody id="service-rows"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <details class="quality" id="quality">
+        <summary id="quality-summary">Data notes</summary>
+        <ul id="quality-items"></ul>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

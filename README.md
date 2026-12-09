@@ -1,13 +1,23 @@
 # frty2-assignment
 
-## Run the usage API
+## Run the dashboard
 
-With Node.js 22 or newer, run `npm start`. There are no dependencies to install.
+With Node.js 22 or newer, run `npm start` and open [the dashboard](http://127.0.0.1:3000). There are no dependencies to install.
+
+The dashboard uses the bundled October 2026 snapshot. Use the service dropdown or click a service in the breakdown to narrow the usage summary and daily chart.
+
+- **Total requests** shows the traffic volume behind the rate.
+- **Error rate** divides total errors by total requests, so busy days count proportionally. Open **Daily values** for exact counts and rates.
+- **Recorded spend** totals available costs and shows how many entries were excluded for the selection.
+
+The attention banner flags the service with the biggest error-rate increase of at least 0.10 percentage points. It compares the last seven calendar days in the snapshot with the previous seven and requires a record on every day in both periods.
+
+## API
 
 - `GET http://127.0.0.1:3000/api/usage` returns the cleaned records, service options, date range, and data quality summary.
 - Add `?service=payments-api` to filter the records. The service options, date range, and quality summary still describe the full dataset.
 
-Run `npm test` to check the dataset cleanup and HTTP responses.
+Run `npm test` to check data cleanup, HTTP responses, and dashboard calculations.
 
 ## Data handling
 
